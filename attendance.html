@@ -373,7 +373,7 @@
       <div class="section-top">
         <div>
           <h2>Shop Clock-In &amp; Clock-Out</h2>
-          <p>Type your <strong>6-digit PIN</strong> to automatically clock in or out (or use the cards below).</p>
+          <p>Type your <strong>6-digit PIN</strong> to automatically clock in or out.</p>
         </div>
         <span class="badge badge-green" id="activeCount">0 Clocked In</span>
       </div>
@@ -761,10 +761,9 @@
             ` : ""}
             <div style="display:flex;flex-direction:column;gap:8px;">
               <input type="text" id="note-${m.id}" placeholder="Task / What you're working on" value="${ses ? esc(ses.note) : ""}" />
-              ${ses
-                ? `<button class="btn btn-red" onclick="clockOut('${m.id}')">Clock Out</button>`
-                : `<button class="btn btn-green" onclick="clockIn('${m.id}')">Clock In</button>`
-              }
+              <div style="font-size:0.82rem;color:#555;text-align:center;padding:4px 0;">
+                Use 6-digit PIN above to clock ${ses ? "out" : "in"}
+              </div>
             </div>
           </div>
         `;
