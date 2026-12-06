@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WildCircuits FTC — Clock-In & Attendance Tracker</title>
   <style>
-- {
+    * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
@@ -182,6 +182,58 @@
       margin: 4px 0;
     }
 
+    .pin-kiosk-box {
+      background: linear-gradient(145deg, #faf5fc, #fff5f5);
+      border: 2px solid #e1bee7;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+
+    .pin-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .pin-input-row input[type="text"] {
+      max-width: 240px;
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    .pin-msg {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .pin-msg.in {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .pin-msg.out {
+      display: block;
+      background: #f3e5f5;
+      color: #5a0b8a;
+    }
+
+    .pin-msg.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
     .station-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -321,9 +373,20 @@
       <div class="section-top">
         <div>
           <h2>Shop Clock-In &amp; Clock-Out</h2>
-          <p>Click <strong>Clock In</strong> when you arrive and <strong>Clock Out</strong> when you leave.</p>
+          <p>Type your <strong>6-digit PIN</strong> to automatically clock in or out (or use the cards below).</p>
         </div>
         <span class="badge badge-green" id="activeCount">0 Clocked In</span>
+      </div>
+
+      <div class="pin-kiosk-box">
+        <strong style="color:#5a0b8a;font-size:1.05rem;">Quick 6-Digit PIN Check-In / Check-Out</strong>
+        <p style="font-size:0.88rem;color:#555;">Enter your 6-digit number—as soon as you type the 6th digit, you are clocked in or out automatically.</p>
+        <div class="pin-input-row">
+          <input type="text" id="pinQuickInput" maxlength="6" inputmode="numeric" placeholder="000000" oninput="handleQuickPinInput(this)" />
+          <input type="text" id="pinQuickNote" style="max-width:280px;letter-spacing:normal;text-align:left;font-size:0.9rem;font-weight:normal;" placeholder="Optional task note (e.g., CAD, Auto)" />
+          <button type="button" class="btn btn-light btn-sm" onclick="clearQuickPin()">Clear</button>
+        </div>
+        <div class="pin-msg" id="pinQuickMsg"></div>
       </div>
 
       <div class="station-grid" id="stationGrid"></div>
@@ -359,6 +422,7 @@
         <table>
           <thead>
             <tr>
+              <th>6-Digit PIN</th>
               <th>Member</th>
               <th>Role</th>
               <th>Logged Hours</th>
@@ -376,7 +440,7 @@
     <!-- TAB 3: ROSTER & SCHEDULE -->
     <section id="tab-roster" class="panel">
       <div class="section-top">
-        <h2>8-Member Team Roster</h2>
+        <h2>8-Member Team Roster &amp; 6-Digit PINs</h2>
         <button class="btn btn-light btn-sm" onclick="resetDefault()">Reset Default Roster</button>
       </div>
 
@@ -385,6 +449,7 @@
           <thead>
             <tr>
               <th>Slot</th>
+              <th style="width:150px;">6-Digit PIN</th>
               <th>Member Name</th>
               <th>Team Role</th>
             </tr>
@@ -468,6 +533,7 @@
         <table>
           <thead>
             <tr>
+              <th>PIN</th>
               <th>Member</th>
               <th>Date</th>
               <th>Clock In</th>
@@ -488,18 +554,18 @@
   </footer>
 
   <script>
-    const STORAGE_KEY = "wildcircuits_attendance_standalone_v1";
+    const STORAGE_KEY = "wildcircuits_attendance_standalone_v2";
 
     const DEFAULT_STATE = {
       members: [
-        { id: "M1", name: "Yatharth Gupta", role: "Programmer / Outreach" },
-        { id: "M2", name: "Aabheer Singh", role: "Programmer / Outreach" },
-        { id: "M3", name: "Atulram Deevi", role: "Programmer / CAD" },
-        { id: "M4", name: "Advait Singh", role: "Builder / Outreach" },
-        { id: "M5", name: "Garvit Khali", role: "Builder / CAD" },
-        { id: "M6", name: "Rigved Challagandla", role: " CAD" },
-        { id: "M7", name: "Deepanshu Natte", role: " CAD" },
-        { id: "M8", name: "Aarnav Prodduturi", role: " Programmer" }
+        { id: "M1", pin: "104829", name: "Yatharth Gupta", role: "Programmer / Outreach" },
+        { id: "M2", pin: "239471", name: "Aabheer Singh", role: "Programmer / Outreach" },
+        { id: "M3", pin: "385194", name: "Atulram Deevi", role: "Programmer / CAD" },
+        { id: "M4", pin: "472910", name: "Advait Singh", role: "Builder / Outreach" },
+        { id: "M5", pin: "591034", name: "Garvit Khali", role: "Builder / CAD" },
+        { id: "M6", pin: "648205", name: "Rigved Challagandla", role: "CAD" },
+        { id: "M7", pin: "719384", name: "Deepanshu Natte", role: "CAD" },
+        { id: "M8", pin: "860492", name: "Aarnav Prodduturi", role: "Programmer" }
       ],
       practices: [
         { id: "p1", date: "2026-12-03", title: "Robot Build & Programming", hours: 3.0 },
@@ -514,7 +580,15 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_STATE);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed.members || !parsed.members.length) return structuredClone(DEFAULT_STATE);
+        parsed.members = parsed.members.map((m, i) => ({
+          ...m,
+          pin: m.pin || DEFAULT_STATE.members[i]?.pin || String(100000 + i * 111111).slice(0, 6),
+          role: (m.role || "").trim()
+        }));
+        return parsed;
       } catch (e) {
         return structuredClone(DEFAULT_STATE);
       }
@@ -558,9 +632,12 @@
       return Math.round((diff / 60) * 100) / 100;
     }
 
+    function getMember(id) {
+      return state.members.find(x => x.id === id) || { id, pin: "------", name: id, role: "" };
+    }
+
     function getMemberName(id) {
-      const m = state.members.find(x => x.id === id);
-      return m ? m.name : id;
+      return getMember(id).name;
     }
 
     function totalScheduled() {
@@ -576,38 +653,83 @@
       document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
     }
 
-    function clockIn(id) {
+    function showPinMessage(type, text) {
+      const el = document.getElementById("pinQuickMsg");
+      el.className = "pin-msg " + type;
+      el.textContent = text;
+    }
+
+    function clearQuickPin() {
+      const inp = document.getElementById("pinQuickInput");
+      if (inp) inp.value = "";
+      const el = document.getElementById("pinQuickMsg");
+      if (el) {
+        el.className = "pin-msg";
+        el.textContent = "";
+      }
+    }
+
+    function handleQuickPinInput(inputEl) {
+      const digits = inputEl.value.replace(/\D/g, "").slice(0, 6);
+      inputEl.value = digits;
+      if (digits.length < 6) return;
+
+      const member = state.members.find(m => m.pin === digits);
+      const noteEl = document.getElementById("pinQuickNote");
+      const noteText = noteEl ? noteEl.value.trim() : "";
+
+      inputEl.value = "";
+      if (!member) {
+        showPinMessage("err", `No team member has the 6-digit PIN ${digits}.`);
+        return;
+      }
+
+      if (!state.active[member.id]) {
+        clockIn(member.id, noteText);
+        if (noteEl) noteEl.value = "";
+        showPinMessage("in", `${member.name} (${member.pin}) clocked IN at ${fmt12(timeHHMM())}.`);
+      } else {
+        const lastHours = clockOut(member.id, noteText);
+        if (noteEl) noteEl.value = "";
+        showPinMessage("out", `${member.name} (${member.pin}) clocked OUT (${lastHours.toFixed(2)} hrs logged).`);
+      }
+    }
+
+    function clockIn(id, customNote = "") {
       if (state.active[id]) return;
       const now = new Date();
       const noteEl = document.getElementById("note-" + id);
+      const note = customNote || (noteEl ? noteEl.value.trim() : "");
       state.active[id] = {
         start: now.getTime(),
         inStr: timeHHMM(now),
         date: todayISO(),
-        note: noteEl ? noteEl.value.trim() : ""
+        note
       };
       saveState();
       render();
     }
 
-    function clockOut(id) {
+    function clockOut(id, customNote = "") {
       const ses = state.active[id];
-      if (!ses) return;
+      if (!ses) return 0;
       const now = new Date();
       const noteEl = document.getElementById("note-" + id);
       const elapsed = Math.round(((now.getTime() - ses.start) / 3600000) * 100) / 100;
+      const finalHours = elapsed > 0 ? elapsed : 0.02;
       state.logs.unshift({
         id: "l_" + Date.now(),
         memberId: id,
         date: ses.date,
         clockIn: ses.inStr,
         clockOut: timeHHMM(now),
-        hours: elapsed > 0 ? elapsed : 0.02,
-        note: (noteEl && noteEl.value.trim()) || ses.note || "Practice"
+        hours: finalHours,
+        note: customNote || (noteEl && noteEl.value.trim()) || ses.note || "Practice"
       });
       delete state.active[id];
       saveState();
       render();
+      return finalHours;
     }
 
     function esc(str) {
@@ -628,7 +750,7 @@
                 <strong style="font-size:1.1rem;color:#5a0b8a;">${esc(m.name)}</strong>
                 <span class="badge ${ses ? "badge-green" : "badge-gray"}">${ses ? "Clocked In" : "Signed Out"}</span>
               </div>
-              <div style="font-size:0.84rem;color:#666;margin-top:2px;">${esc(m.role)}</div>
+              <div style="font-size:0.84rem;color:#666;margin-top:2px;">PIN: <strong>${esc(m.pin)}</strong> • ${esc(m.role)}</div>
               <div style="font-size:0.85rem;margin-top:6px;">Logged Total: <strong>${hrs.toFixed(2)} hrs</strong></div>
             </div>
             ${ses ? `
@@ -682,6 +804,7 @@
         const barColor = m.pct >= 90 ? "#1b8a4b" : m.pct >= 75 ? "#d97706" : "#c62828";
         return `
           <tr>
+            <td style="font-family:monospace;"><strong>${esc(m.pin)}</strong></td>
             <td><strong>${esc(m.name)}</strong></td>
             <td>${esc(m.role)}</td>
             <td><strong>${m.logged.toFixed(2)} hrs</strong></td>
@@ -696,6 +819,7 @@
       document.getElementById("rosterBody").innerHTML = state.members.map((m, i) => `
         <tr>
           <td><strong>#${i + 1}</strong></td>
+          <td><input type="text" maxlength="6" style="font-family:monospace;font-weight:bold;" value="${esc(m.pin)}" onchange="editMemberPin(${i}, this.value)" /></td>
           <td><input type="text" value="${esc(m.name)}" onchange="editMember(${i}, 'name', this.value)" /></td>
           <td><input type="text" value="${esc(m.role)}" onchange="editMember(${i}, 'role', this.value)" /></td>
         </tr>
@@ -712,20 +836,41 @@
       `).join("") || `<tr><td colspan="4" style="text-align:center;color:#777;">No practices scheduled.</td></tr>`;
 
       document.getElementById("manualMember").innerHTML = state.members.map(m =>
-        `<option value="${esc(m.id)}">${esc(m.name)}</option>`
+        `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.pin)})</option>`
       ).join("");
 
-      document.getElementById("allLogsBody").innerHTML = state.logs.map((l, i) => `
-        <tr>
-          <td><strong>${esc(getMemberName(l.memberId))}</strong></td>
-          <td>${esc(l.date)}</td>
-          <td>${fmt12(l.clockIn)}</td>
-          <td>${fmt12(l.clockOut)}</td>
-          <td><strong>${Number(l.hours).toFixed(2)} hrs</strong></td>
-          <td>${esc(l.note)}</td>
-          <td><button class="btn btn-red btn-sm" onclick="removeLog(${i})">Delete</button></td>
-        </tr>
-      `).join("") || `<tr><td colspan="7" style="text-align:center;color:#777;">No entries yet.</td></tr>`;
+      document.getElementById("allLogsBody").innerHTML = state.logs.map((l, i) => {
+        const mem = getMember(l.memberId);
+        return `
+          <tr>
+            <td style="font-family:monospace;">${esc(mem.pin)}</td>
+            <td><strong>${esc(mem.name)}</strong></td>
+            <td>${esc(l.date)}</td>
+            <td>${fmt12(l.clockIn)}</td>
+            <td>${fmt12(l.clockOut)}</td>
+            <td><strong>${Number(l.hours).toFixed(2)} hrs</strong></td>
+            <td>${esc(l.note)}</td>
+            <td><button class="btn btn-red btn-sm" onclick="removeLog(${i})">Delete</button></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="8" style="text-align:center;color:#777;">No entries yet.</td></tr>`;
+    }
+
+    function editMemberPin(i, val) {
+      const cleaned = val.replace(/\D/g, "").slice(0, 6);
+      if (cleaned.length !== 6) {
+        alert("Please enter a 6-digit number PIN.");
+        render();
+        return;
+      }
+      if (state.members.some((m, idx) => idx !== i && m.pin === cleaned)) {
+        alert("That 6-digit PIN is already used by another team member.");
+        render();
+        return;
+      }
+      state.members[i].pin = cleaned;
+      saveState();
+      render();
     }
 
     function editMember(i, field, val) {
@@ -792,7 +937,7 @@
     }
 
     function resetDefault() {
-      if (!confirm("Reset roster and schedule to default?")) return;
+      if (!confirm("Reset roster, 6-digit PINs, and schedule to default?")) return;
       state = structuredClone(DEFAULT_STATE);
       saveState();
       render();
@@ -801,11 +946,11 @@
     function exportCSV() {
       const sched = totalScheduled();
       const rows = [
-        ["Name", "Role", "Logged Hours", "Scheduled Hours", "Attendance %"],
+        ["6-Digit PIN", "Name", "Role", "Logged Hours", "Scheduled Hours", "Attendance %"],
         ...state.members.map(m => {
           const h = memberHours(m.id);
           const pct = sched > 0 ? Math.min(100, (h / sched) * 100) : 0;
-          return [m.name, m.role, h.toFixed(2), sched.toFixed(1), pct.toFixed(1) + "%"];
+          return [m.pin, m.name, m.role, h.toFixed(2), sched.toFixed(1), pct.toFixed(1) + "%"];
         })
       ];
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -830,4 +975,3 @@
     setInterval(tick, 1000);
   </script>
 </body>
-</html>     
