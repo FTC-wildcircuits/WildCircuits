@@ -279,4 +279,860 @@
     .timer-digits {
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--
+      color: var(--green);
+    }
+
+    input, select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-header h2 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .chart-container {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 64px;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">FTC</div>
+      <div>
+        <h1>WildCircuits Attendance Tracker</h1>
+        <p>8-Member Clock-In &amp; Practice Hours System</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="clock-pill" id="liveClock">--:--:--</div>
+      <button class="btn-outline" id="kioskToggleBtn" onclick="toggleKiosk()">Kiosk Mode: Off</button>
+      <button class="btn-primary hide-in-kiosk" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="station" onclick="switchTab('station')">1. Clock-In Station</button>
+    <button class="tab-btn" data-tab="overview" onclick="switchTab('overview')">2. Attendance Dashboard</button>
+    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">3. Roster &amp; Schedule</button>
+    <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">4. Full Time Log</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: CLOCK-IN STATION -->
+    <section id="tab-station" class="tab-panel active">
+      <div class="section-header">
+        <div>
+          <h2>Shop Clock-In &amp; Clock-Out Station</h2>
+          <p style="font-size:13px;color:var(--muted);">Click <strong>Clock In</strong> when you arrive at practice and <strong>Clock Out</strong> before leaving.</p>
+        </div>
+        <div id="activeCountBadge" class="badge badge-green">0 Clocked In</div>
+      </div>
+
+      <div class="station-grid" id="stationGrid"></div>
+
+      <div class="card hide-in-kiosk">
+        <div class="section-header">
+          <h2>Recent Activity</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Date</th>
+                <th>Clock In</th>
+                <th>Clock Out</th>
+                <th>Hours</th>
+                <th>Task / Notes</th>
+              </tr>
+            </thead>
+            <tbody id="recentLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OVERVIEW DASHBOARD -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="grid-4" id="kpiGrid"></div>
+
+      <div class="card" style="margin-bottom:24px;">
+        <div class="section-header">
+          <h2>Member Attendance % Comparison</h2>
+          <span style="font-size:12px;color:var(--muted);">Formula: Logged Hours ÷ Scheduled Practice Hours</span>
+        </div>
+        <div class="chart-container" id="attendanceChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Member Standings Breakdown</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Member</th>
+                <th>Subteam</th>
+                <th>Logged Hrs</th>
+                <th>Scheduled Hrs</th>
+                <th>Attendance %</th>
+                <th>Standing</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ROSTER & SCHEDULE -->
+    <section id="tab-roster" class="tab-panel">
+      <div class="card" style="margin-bottom:24px;">
+        <div class="section-header">
+          <h2>8-Member FTC Roster</h2>
+          <button class="btn-outline btn-sm" onclick="resetDemoData()">Reset Sample Data</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member ID</th>
+                <th>Name</th>
+                <th>Subteam / Role</th>
+              </tr>
+            </thead>
+            <tbody id="rosterEditBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Scheduled Practice Sessions</h2>
+          <span style="font-size:13px;color:var(--muted);">Total Scheduled: <strong id="totalScheduledLabel" style="color:#fff;">0.0 hrs</strong></span>
+        </div>
+
+        <form class="form-row" onsubmit="addPractice(event)">
+          <div class="field">
+            <label>Practice Date</label>
+            <input type="date" id="pracDate" required />
+          </div>
+          <div class="field">
+            <label>Session Title</label>
+            <input type="text" id="pracTitle" placeholder="e.g., Drivetrain Build" required />
+          </div>
+          <div class="field">
+            <label>Scheduled Hours</label>
+            <input type="number" id="pracHours" step="0.5" min="0.5" max="12" value="3.0" required />
+          </div>
+          <div class="field">
+            <button type="submit" class="btn-primary" style="width:100%;">+ Add Practice</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Session Focus</th>
+                <th>Hours</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="practicesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FULL TIME LOG -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card" style="margin-bottom:24px;">
+        <div class="section-header">
+          <h2>Manual Time Entry</h2>
+        </div>
+        <form class="form-row" onsubmit="addManualLog(event)">
+          <div class="field">
+            <label>Member</label>
+            <select id="manualMember"></select>
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="manualDate" required />
+          </div>
+          <div class="field">
+            <label>Clock In</label>
+            <input type="time" id="manualIn" value="15:30" required />
+          </div>
+          <div class="field">
+            <label>Clock Out</label>
+            <input type="time" id="manualOut" value="18:30" required />
+          </div>
+          <div class="field">
+            <label>Notes</label>
+            <input type="text" id="manualNote" placeholder="Optional task note" />
+          </div>
+          <div class="field">
+            <button type="submit" class="btn-primary" style="width:100%;">Add Entry</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>All Clock-In / Clock-Out Records</h2>
+          <button class="btn-red btn-sm" onclick="clearAllLogs()">Clear All Logs</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Date</th>
+                <th>Clock In</th>
+                <th>Clock Out</th>
+                <th>Duration</th>
+                <th>Notes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="allLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "wildcircuits_ftc_attendance_v1";
+
+    const DEFAULT_STATE = {
+      members: [
+        { id: "FTC-01", name: "Member 1", role: "Build & Mechanical" },
+        { id: "FTC-02", name: "Member 2", role: "Build & Mechanical" },
+        { id: "FTC-03", name: "Member 3", role: "Programming (Java)" },
+        { id: "FTC-04", name: "Member 4", role: "Programming & Vision" },
+        { id: "FTC-05", name: "Member 5", role: "CAD & 3D Printing" },
+        { id: "FTC-06", name: "Member 6", role: "Drive Team" },
+        { id: "FTC-07", name: "Member 7", role: "Engineering Portfolio" },
+        { id: "FTC-08", name: "Member 8", role: "Outreach & Strategy" }
+      ],
+      practices: [
+        { id: "p1", date: "2026-12-01", title: "Chassis & Drivetrain Assembly", hours: 3.0 },
+        { id: "p2", date: "2026-12-03", title: "Autonomous Pathing & Sensors", hours: 3.0 },
+        { id: "p3", date: "2026-12-05", title: "Intake Mechanism & CAD Review", hours: 4.0 }
+      ],
+      logs: [
+        { id: "l1", memberId: "FTC-01", date: "2026-12-01", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Mecanum drivetrain build" },
+        { id: "l2", memberId: "FTC-02", date: "2026-12-01", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Gearbox mounting" },
+        { id: "l3", memberId: "FTC-03", date: "2026-12-01", clockIn: "15:45", clockOut: "18:30", hours: 2.75, note: "TeleOp field-centric code" },
+        { id: "l4", memberId: "FTC-04", date: "2026-12-01", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "IMU & vision setup" },
+        { id: "l5", memberId: "FTC-05", date: "2026-12-01", clockIn: "16:00", clockOut: "18:30", hours: 2.5, note: "Custom motor mounts" },
+        { id: "l6", memberId: "FTC-06", date: "2026-12-01", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Driver practice" },
+        { id: "l7", memberId: "FTC-07", date: "2026-12-01", clockIn: "15:30", clockOut: "18:00", hours: 2.5, note: "Portfolio build log" },
+        { id: "l8", memberId: "FTC-08", date: "2026-12-01", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Scouting sheet" },
+        { id: "l9", memberId: "FTC-01", date: "2026-12-03", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Linear slide rigging" },
+        { id: "l10", memberId: "FTC-03", date: "2026-12-03", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Auto trajectory tuning" },
+        { id: "l11", memberId: "FTC-05", date: "2026-12-03", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "3D printed camera bracket" },
+        { id: "l12", memberId: "FTC-07", date: "2026-12-03", clockIn: "15:30", clockOut: "18:30", hours: 3.0, note: "Team bio & outreach photos" },
+        { id: "l13", memberId: "FTC-01", date: "2026-12-05", clockIn: "14:00", clockOut: "18:00", hours: 4.0, note: "Intake roller testing" },
+        { id: "l14", memberId: "FTC-02", date: "2026-12-05", clockIn: "14:00", clockOut: "17:30", hours: 3.5, note: "Wiring & cable management" },
+        { id: "l15", memberId: "FTC-03", date: "2026-12-05", clockIn: "14:00", clockOut: "18:00", hours: 4.0, note: "Odometry calibration" },
+        { id: "l16", memberId: "FTC-04", date: "2026-12-05", clockIn: "14:30", clockOut: "18:00", hours: 3.5, note: "Color sensor thresholds" },
+        { id: "l17", memberId: "FTC-06", date: "2026-12-05", clockIn: "14:00", clockOut: "18:00", hours: 4.0, note: "Full match simulations" },
+        { id: "l18", memberId: "FTC-08", date: "2026-12-05", clockIn: "14:00", clockOut: "17:00", hours: 3.0, note: "Sponsor outreach emails" }
+      ],
+      activeSessions: {} // { memberId: { startTimestamp, clockInStr, dateStr, note } }
+    };
+
+    let state = loadState();
+    let kioskMode = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          members: parsed.members || structuredClone(DEFAULT_STATE.members),
+          practices: parsed.practices || [],
+          logs: parsed.logs || [],
+          activeSessions: parsed.activeSessions || {}
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+    }
+
+    function timeHHMM(date = new Date()) {
+      return String(date.getHours()).padStart(2, "0") + ":" +
+        String(date.getMinutes()).padStart(2, "0");
+    }
+
+    function formatDisplayTime(hhmm) {
+      if (!hhmm) return "--";
+      const [hStr, mStr] = hhmm.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function calcHoursBetween(inStr, outStr) {
+      const [h1, m1] = inStr.split(":").map(Number);
+      const [h2, m2] = outStr.split(":").map(Number);
+      let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (diff < 0) diff += 24 * 60;
+      return Math.round((diff / 60) * 100) / 100;
+    }
+
+    function formatElapsed(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function getMemberName(id) {
+      const m = state.members.find(x => x.id === id);
+      return m ? m.name : id;
+    }
+
+    function getTotalScheduledHours() {
+      return state.practices.reduce((sum, p) => sum + (Number(p.hours) || 0), 0);
+    }
+
+    function getMemberLoggedHours(memberId) {
+      return state.logs
+        .filter(l => l.memberId === memberId)
+        .reduce((sum, l) => sum + (Number(l.hours) || 0), 0);
+    }
+
+    function clockIn(memberId) {
+      if (state.activeSessions[memberId]) return;
+      const now = new Date();
+      const noteInput = document.getElementById(`note-${memberId}`);
+      state.activeSessions[memberId] = {
+        startTimestamp: now.getTime(),
+        clockInStr: timeHHMM(now),
+        dateStr: todayISO(),
+        note: noteInput ? noteInput.value.trim() : ""
+      };
+      saveState();
+      renderAll();
+      showToast(`${getMemberName(memberId)} clocked in at ${formatDisplayTime(timeHHMM(now))}`);
+    }
+
+    function clockOut(memberId) {
+      const session = state.activeSessions[memberId];
+      if (!session) return;
+      const now = new Date();
+      const outStr = timeHHMM(now);
+      const noteInput = document.getElementById(`note-${memberId}`);
+      const finalNote = (noteInput && noteInput.value.trim()) || session.note || "Shop practice";
+
+      // Use precise elapsed hours (minimum 0.02 hrs so quick tests register cleanly)
+      const elapsedHrs = Math.round(((now.getTime() - session.startTimestamp) / 3600000) * 100) / 100;
+      const loggedHrs = elapsedHrs > 0 ? elapsedHrs : 0.02;
+
+      state.logs.unshift({
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        memberId,
+        date: session.dateStr,
+        clockIn: session.clockInStr,
+        clockOut: outStr,
+        hours: loggedHrs,
+        note: finalNote
+      });
+
+      delete state.activeSessions[memberId];
+      saveState();
+      renderAll();
+      showToast(`${getMemberName(memberId)} clocked out (${loggedHrs.toFixed(2)} hrs logged)`);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+      });
+    }
+
+    function toggleKiosk() {
+      kioskMode = !kioskMode;
+      document.body.classList.toggle("kiosk", kioskMode);
+      document.getElementById("kioskToggleBtn").textContent = `Kiosk Mode: ${kioskMode ? "On" : "Off"}`;
+      if (kioskMode) switchTab("station");
+    }
+
+    function renderStation() {
+      const grid = document.getElementById("stationGrid");
+      const activeIds = Object.keys(state.activeSessions);
+      document.getElementById("activeCountBadge").textContent = `${activeIds.length} Clocked In`;
+
+      grid.innerHTML = state.members.map(m => {
+        const active = state.activeSessions[m.id];
+        const totalHrs = getMemberLoggedHours(m.id);
+        return `
+          <div class="member-card ${active ? "clocked-in" : ""}">
+            <div>
+              <div class="member-top">
+                <div>
+                  <div class="member-name">${escapeHTML(m.name)}</div>
+                  <div class="member-role">${escapeHTML(m.id)} • ${escapeHTML(m.role)}</div>
+                </div>
+                <span class="badge ${active ? "badge-green" : "badge-muted"}">
+                  ${active ? "Clocked In" : "Signed Out"}
+                </span>
+              </div>
+              <div style="margin-top:10px;font-size:12px;color:var(--muted);">
+                Total Logged: <strong style="color:var(--text);">${totalHrs.toFixed(2)} hrs</strong>
+              </div>
+            </div>
+
+            ${active ? `
+              <div class="timer-box">
+                <span>In: <strong>${formatDisplayTime(active.clockInStr)}</strong></span>
+                <span class="timer-digits" data-start="${active.startTimestamp}">
+                  ${formatElapsed(Date.now() - active.startTimestamp)}
+                </span>
+              </div>
+            ` : ""}
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <input type="text" id="note-${m.id}" placeholder="What are you working on?" value="${active ? escapeHTML(active.note) : ""}" />
+              ${active
+                ? `<button class="btn-red" onclick="clockOut('${m.id}')">Clock Out</button>`
+                : `<button class="btn-green" onclick="clockIn('${m.id}')">Clock In</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const recentBody = document.getElementById("recentLogsBody");
+      const recent = state.logs.slice(0, 8);
+      recentBody.innerHTML = recent.length
+        ? recent.map(l => `
+            <tr>
+              <td><strong>${escapeHTML(getMemberName(l.memberId))}</strong></td>
+              <td>${escapeHTML(l.date)}</td>
+              <td>${formatDisplayTime(l.clockIn)}</td>
+              <td>${formatDisplayTime(l.clockOut)}</td>
+              <td><strong>${Number(l.hours).toFixed(2)} hrs</strong></td>
+              <td style="color:var(--muted);">${escapeHTML(l.note || "")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No sessions logged yet.</td></tr>`;
+    }
+
+    function renderOverview() {
+      const schedHrs = getTotalScheduledHours();
+      const memberStats = state.members.map(m => {
+        const logged = getMemberLoggedHours(m.id);
+        const pct = schedHrs > 0 ? Math.min(100, (logged / schedHrs) * 100) : 0;
+        return { ...m, logged, pct };
+      });
+
+      const totalTeamHours = memberStats.reduce((s, m) => s + m.logged, 0);
+      const avgPct = memberStats.length
+        ? memberStats.reduce((s, m) => s + m.pct, 0) / memberStats.length
+        : 0;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="card">
+          <div class="kpi-label">Team Roster</div>
+          <div class="kpi-val">${state.members.length}</div>
+          <div class="kpi-sub">Active FTC Members</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Team Avg Attendance</div>
+          <div class="kpi-val" style="color:${avgPct >= 90 ? "var(--green)" : avgPct >= 75 ? "var(--yellow)" : "var(--red)"};">
+            ${avgPct.toFixed(1)}%
+          </div>
+          <div class="kpi-sub">Target: 90%+</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Total Logged Hours</div>
+          <div class="kpi-val">${totalTeamHours.toFixed(1)}</div>
+          <div class="kpi-sub">Across ${state.logs.length} check-ins</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Scheduled Practice</div>
+          <div class="kpi-val">${schedHrs.toFixed(1)} hrs</div>
+          <div class="kpi-sub">${state.practices.length} sessions scheduled</div>
+        </div>
+      `;
+
+      const sorted = [...memberStats].sort((a, b) => b.pct - a.pct);
+
+      document.getElementById("attendanceChart").innerHTML = sorted.map(m => {
+        const color = m.pct >= 90 ? "var(--green)" : m.pct >= 75 ? "var(--yellow)" : "var(--red)";
+        return `
+          <div class="chart-row">
+            <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(m.name)}</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${m.pct.toFixed(1)}%;background:${color};"></div></div>
+            <div style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${m.pct.toFixed(1)}%</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("standingsBody").innerHTML = sorted.map(m => {
+        let badgeClass = "badge-green", label = "Good (90%+)";
+        if (m.pct < 75) { badgeClass = "badge-red"; label = "Critical (<75%)"; }
+        else if (m.pct < 90) { badgeClass = "badge-yellow"; label = "Warning (75-89%)"; }
+
+        return `
+          <tr>
+            <td>${escapeHTML(m.id)}</td>
+            <td><strong>${escapeHTML(m.name)}</strong></td>
+            <td style="color:var(--muted);">${escapeHTML(m.role)}</td>
+            <td><strong>${m.logged.toFixed(2)} hrs</strong></td>
+            <td>${schedHrs.toFixed(1)} hrs</td>
+            <td><strong>${m.pct.toFixed(1)}%</strong></td>
+            <td><span class="badge ${badgeClass}">${label}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderRosterAndSchedule() {
+      document.getElementById("rosterEditBody").innerHTML = state.members.map((m, idx) => `
+        <tr>
+          <td style="width:110px;"><strong>${escapeHTML(m.id)}</strong></td>
+          <td>
+            <input type="text" value="${escapeHTML(m.name)}"
+              onchange="updateMember(${idx}, 'name', this.value)" />
+          </td>
+          <td>
+            <input type="text" value="${escapeHTML(m.role)}"
+              onchange="updateMember(${idx}, 'role', this.value)" />
+          </td>
+        </tr>
+      `).join("");
+
+      const schedHrs = getTotalScheduledHours();
+      document.getElementById("totalScheduledLabel").textContent = `${schedHrs.toFixed(1)} hrs`;
+
+      document.getElementById("practicesBody").innerHTML = state.practices.length
+        ? state.practices.map((p, idx) => `
+            <tr>
+              <td>${escapeHTML(p.date)}</td>
+              <td><strong>${escapeHTML(p.title)}</strong></td>
+              <td>${Number(p.hours).toFixed(1)} hrs</td>
+              <td><button class="btn-red btn-sm" onclick="deletePractice(${idx})">Remove</button></td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">No scheduled practices yet. Add one above.</td></tr>`;
+
+      const select = document.getElementById("manualMember");
+      select.innerHTML = state.members.map(m =>
+        `<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)} (${escapeHTML(m.id)})</option>`
+      ).join("");
+    }
+
+    function renderAllLogs() {
+      const tbody = document.getElementById("allLogsBody");
+      tbody.innerHTML = state.logs.length
+        ? state.logs.map((l, idx) => `
+            <tr>
+              <td><strong>${escapeHTML(getMemberName(l.memberId))}</strong></td>
+              <td>${escapeHTML(l.date)}</td>
+              <td>${formatDisplayTime(l.clockIn)}</td>
+              <td>${formatDisplayTime(l.clockOut)}</td>
+              <td><strong>${Number(l.hours).toFixed(2)} hrs</strong></td>
+              <td style="color:var(--muted);">${escapeHTML(l.note || "")}</td>
+              <td><button class="btn-red btn-sm" onclick="deleteLog(${idx})">Delete</button></td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No time entries recorded yet.</td></tr>`;
+    }
+
+    function updateMember(idx, field, val) {
+      const cleaned = val.trim();
+      if (!cleaned) return;
+      state.members[idx][field] = cleaned;
+      saveState();
+      renderAll();
+      showToast("Roster updated");
+    }
+
+    function addPractice(e) {
+      e.preventDefault();
+      const date = document.getElementById("pracDate").value;
+      const title = document.getElementById("pracTitle").value.trim();
+      const hours = parseFloat(document.getElementById("pracHours").value);
+      if (!date || !title || isNaN(hours) || hours <= 0) return;
+
+      state.practices.push({ id: "p_" + Date.now(), date, title, hours });
+      saveState();
+      e.target.reset();
+      document.getElementById("pracDate").value = todayISO();
+      document.getElementById("pracHours").value = "3.0";
+      renderAll();
+      showToast("Practice session added");
+    }
+
+    function deletePractice(idx) {
+      state.practices.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast("Practice removed");
+    }
+
+    function addManualLog(e) {
+      e.preventDefault();
+      const memberId = document.getElementById("manualMember").value;
+      const date = document.getElementById("manualDate").value;
+      const clockIn = document.getElementById("manualIn").value;
+      const clockOut = document.getElementById("manualOut").value;
+      const note = document.getElementById("manualNote").value.trim() || "Manual entry";
+      const hours = calcHoursBetween(clockIn, clockOut);
+
+      state.logs.unshift({
+        id: "log_" + Date.now(),
+        memberId,
+        date,
+        clockIn,
+        clockOut,
+        hours,
+        note
+      });
+
+      saveState();
+      document.getElementById("manualNote").value = "";
+      renderAll();
+      showToast(`Added ${hours.toFixed(2)} hrs for ${getMemberName(memberId)}`);
+    }
+
+    function deleteLog(idx) {
+      state.logs.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast("Time entry deleted");
+    }
+
+    function clearAllLogs() {
+      if (!confirm("Clear all clock-in/clock-out history? This cannot be undone.")) return;
+      state.logs = [];
+      state.activeSessions = {};
+      saveState();
+      renderAll();
+      showToast("All logs cleared");
+    }
+
+    function resetDemoData() {
+      if (!confirm("Reset roster, practices, and logs back to sample data?")) return;
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      renderAll();
+      showToast("Sample data restored");
+    }
+
+    function exportCSV() {
+      const schedHrs = getTotalScheduledHours();
+      const rows = [
+        ["Member ID", "Name", "Subteam", "Logged Hours", "Scheduled Hours", "Attendance %"],
+        ...state.members.map(m => {
+          const logged = getMemberLoggedHours(m.id);
+          const pct = schedHrs > 0 ? Math.min(100, (logged / schedHrs) * 100) : 0;
+          return [m.id, m.name, m.role, logged.toFixed(2), schedHrs.toFixed(1), pct.toFixed(1) + "%"];
+        }),
+        [],
+        ["Date", "Member ID", "Member Name", "Clock In", "Clock Out", "Hours", "Notes"],
+        ...state.logs.map(l => [l.date, l.memberId, getMemberName(l.memberId), l.clockIn, l.clockOut, l.hours, l.note || ""])
+      ];
+
+      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `WildCircuits_Attendance_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function tickClocks() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      document.querySelectorAll(".timer-digits").forEach(el => {
+        const start = Number(el.dataset.start);
+        if (start) el.textContent = formatElapsed(now.getTime() - start);
+      });
+    }
+
+    function renderAll() {
+      renderStation();
+      renderOverview();
+      renderRosterAndSchedule();
+      renderAllLogs();
+    }
+
+    document.getElementById("pracDate").value = todayISO();
+    document.getElementById("manualDate").value = todayISO();
+    renderAll();
+    tickClocks();
+    setInterval(tickClocks, 1000);
+  </script>
+</body>
+</html>
