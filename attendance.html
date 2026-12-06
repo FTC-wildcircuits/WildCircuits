@@ -49,11 +49,10 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
     }
 
-    nav a, nav button.nav-tab {
+    nav button.nav-tab {
       background: transparent;
       border: none;
       color: white;
-      text-decoration: none;
       font-size: 0.95rem;
       font-weight: bold;
       cursor: pointer;
@@ -62,7 +61,7 @@
       transition: 0.2s;
     }
 
-    nav a:hover, nav button.nav-tab:hover {
+    nav button.nav-tab:hover {
       background: rgba(255, 255, 255, 0.16);
       color: #ffb3c6;
     }
@@ -309,7 +308,6 @@
   </header>
 
   <nav>
-    <a href="index.html">← Team Home</a>
     <button class="nav-tab active" data-tab="station" onclick="showTab('station')">Clock-In Station</button>
     <button class="nav-tab" data-tab="overview" onclick="showTab('overview')">Attendance % Dashboard</button>
     <button class="nav-tab" data-tab="roster" onclick="showTab('roster')">Roster &amp; Schedule</button>
@@ -490,7 +488,7 @@
   </footer>
 
   <script>
-    const STORAGE_KEY = "wildcircuits_attendance_v2";
+    const STORAGE_KEY = "wildcircuits_attendance_standalone_v1";
 
     const DEFAULT_STATE = {
       members: [
